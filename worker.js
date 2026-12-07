@@ -69,7 +69,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === "/supabase" || pathname.startsWith("/supabase/")) return proxySupabase(request);
-    if (pathname === "/api/register-teacher") return registerTeacher(request, env);
+    if (pathname === "/api/register-teacher" || pathname === "/.netlify/functions/register-teacher") return registerTeacher(request, env);
     return env.ASSETS.fetch(request);
   }
 };
