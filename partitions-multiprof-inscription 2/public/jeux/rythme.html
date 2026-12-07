@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lecture de rythmes</title><link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="jeux.css"></head><body><div class="w"><a class="back" href="./">← Jeux musicaux</a><h1 id="t">Lecture de rythmes</h1><p class="sub">Étape 1 : regarde et écoute. Étape 2 : à ton tour, tape quand la case s’allume !</p><div class="pills" id="lv"></div><div class="beats"><span>1</span><span>+</span><span>2</span><span>+</span><span>3</span><span>+</span><span>4</span><span>+</span></div><div class="pat" id="pat"></div><div id="msg"></div><p class="sub" style="text-align:center">● = je tape · — = je laisse sonner · · = silence</p><button id="l">🔊 Écouter seulement</button> <button id="g">▶ Jouer !</button><button class="tap" id="tap">TAP</button><div id="fb"></div></div><script src="jeux.js"></script><script>var P=[['x-x-x-x-','x---x-x-','x-x-x---'],['x-x-xxx-','xxx-x-x-','x-xxx-x-'],['xxxxxxxx','x-xxxxx-','xxx-xxx-'],['x-.-x-x-','x-x-.-x-','.-x-x-x-'],['.xx-x-xx','x-xx-xx-','.xxx-xx-']],S={'x':'●','-':'—','.':'·'},lv=1,p,bt,Z,taps=[],rec=0,busy=0;
+function cs(){return $('#pat').children}
+function hl(i){var c=cs();for(var k=0;k<8;k++)c[k].classList.toggle('cur',k==i)}
+function later(f,ms){setTimeout(f,ms)}
+function msg(t){$('#msg').textContent=t}
+function pick(){p=R(P[lv-1]);bt=60/(60+lv*12);$('#pat').innerHTML=p.split('').map(function(c){return'<i>'+S[c]+'</i>'}).join('');$('#fb').innerHTML='';msg('Appuie sur « Jouer » : regarde, écoute, puis tape !')}
+function lab(){for(var i=1;i<=5;i++)$('#lv').children[i-1].textContent='Niveau '+i+' '+'★'.repeat(load('r'+i))}
+for(var i=1;i<=5;i++){(function(i){var b=document.createElement('button');b.onclick=function(){if(busy)return;lv=i;for(var j=0;j<5;j++)$('#lv').children[j].classList.toggle('on',j==i-1);pick()};$('#lv').appendChild(b)})(i)}
+lab();$('#lv').children[0].classList.add('on');pick();
+function demo(t){p.split('').forEach(function(c,i){if(c=='x')tone(76,t+i*.5*bt,.25)});for(var i=0;i<8;i++)(function(i){later(function(){hl(i)},(t+i*.5*bt)*1000)})(i);later(function(){hl(-1)},(t+4.1*bt)*1000)}
+$('#l').onclick=function(){if(busy)return;busy=1;ac();for(var k=0;k<8;k++)cs()[k].classList.remove('ok','ko');msg('👀 Regarde et écoute…');demo(.05);later(function(){busy=0;msg('Maintenant, appuie sur « Jouer » !')},4.3*bt*1000)};
+$('#g').onclick=function(){if(busy)return;busy=1;ac();taps=[];$('#fb').innerHTML='';for(var k=0;k<8;k++)cs()[k].classList.remove('ok','ko');
+ Z=performance.now()+50;msg('👀 Regarde et écoute…');demo(.05);
+ for(var b=0;b<4;b++)(function(b){tone(b?84:90,.05+(4+b)*bt,.1,'square');tone(b?72:79,.05+(8+b)*bt,.08,'square');later(function(){msg('⏳ Prépare-toi… '+(b+1))},(4+b)*bt*1000)})(b);
+ later(function(){msg('👉 À toi ! Tape quand la case s’allume')},8*bt*1000);
+ for(var i=0;i<8;i++)(function(i){later(function(){hl(i)},(8+i*.5)*bt*1000)})(i);
+ later(function(){rec=1},7.5*bt*1000);later(function(){rec=0;hl(-1);done()},12.4*bt*1000)};
+function hit(){if(!rec)return;taps.push(performance.now()-Z);tone(67,0,.15)}
+$('#tap').addEventListener('pointerdown',function(e){e.preventDefault();hit()});
+document.addEventListener('keydown',function(e){if(e.code=='Space'){e.preventDefault();hit()}});
+function done(){var ex=[],base=8*bt*1000,tol=(lv<3?.32:.26)*bt*1000;p.split('').forEach(function(c,i){if(c=='x')ex.push([i,base+i*.5*bt*1000])});
+ var u=[],h=0,sum=0,tp=taps.filter(function(t){return t>base-tol*2});
+ ex.forEach(function(e){var b=-1,d=1e9;tp.forEach(function(t,i){var dd=Math.abs(t-e[1]);if(u.indexOf(i)<0&&dd<d){d=dd;b=i}});var ok=b>=0&&d<=tol;if(ok){u.push(b);h++;sum+=tp[b]-e[1]}cs()[e[0]].classList.add(ok?'ok':'ko')});
+ var ext=tp.length-h,sc=Math.max(0,h-ext)/ex.length,s=sc>=.9?3:sc>=.7?2:sc>=.5?1:0;
+ if(s>load('r'+lv))save('r'+lv,s);lab();if(s>=2)confetti(innerWidth/2,innerHeight/3,50);sfx(s>0);
+ var av=h?sum/h:0,hint=h&&Math.abs(av)>.1*bt*1000?(av>0?'Tu es un peu en retard ⏪':'Tu es un peu en avance ⏩'):'';
+ msg(s==3?'Parfait ! 🏆':s>0?'Bien joué !':'On réessaie ?');
+ $('#fb').innerHTML='<div class="end">'+'★'.repeat(s)+'☆'.repeat(3-s)+'</div>'+h+' / '+ex.length+' bien placés (vert) '+(ext?' · '+ext+' en trop':'')+(hint?'<br>'+hint:'')+'<br><button onclick="pick()">Autre rythme</button>';busy=0}</script></body></html>

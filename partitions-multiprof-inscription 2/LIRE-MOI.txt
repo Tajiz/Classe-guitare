@@ -1,0 +1,42 @@
+PARTITIONS — MULTI-PROFESSEURS + INSCRIPTION DIRECTE
+
+Cette version comprend :
+- un espace indépendant pour chaque professeur ;
+- création d'un compte professeur directement depuis le site ;
+- inscription protégée par un code que l'administrateur communique aux professeurs ;
+- bouton « Copier l’accès élève » ;
+- relais Netlify -> Supabase pour le fonctionnement en 4G/5G.
+
+IMPORTANT : NE LANCE PAS ENCORE LE SQL SANS SUIVRE LES ÉTAPES AVEC CHATGPT.
+
+ÉTAPE 1 — SUPABASE
+Exécuter le fichier :
+supabase-mise-a-jour-multiprof.sql
+
+ÉTAPE 2 — NETLIFY : variables secrètes
+Dans Netlify, créer DEUX variables d'environnement :
+1. SUPABASE_SECRET_KEY
+   Valeur = la Secret key de ton projet Supabase.
+   Cette valeur reste uniquement côté serveur Netlify et n'est JAMAIS mise dans index.html.
+
+2. TEACHER_INVITE_CODE
+   Valeur = un code d'inscription de ton choix, par exemple une suite de lettres/chiffres.
+   Tu communiqueras ce code uniquement aux professeurs autorisés.
+
+ÉTAPE 3 — DÉPLOIEMENT
+Déployer le dossier ENTIER "partitions-multiprof-inscription".
+Netlify doit indiquer 2 functions deployed :
+- supabase-proxy
+- register-teacher
+
+ÉTAPE 4 — TEST
+Espace professeur > Créer mon compte.
+Saisir nom, e-mail, mot de passe et code d'inscription professeur.
+
+SÉCURITÉ
+La Secret key Supabase ne doit jamais être envoyée à un élève, placée dans le HTML
+ou communiquée publiquement. Elle doit uniquement être enregistrée dans les variables
+d'environnement Netlify.
+
+NOUVEAUTE PDF
+- Dans l'espace élève, chaque partition possède maintenant deux actions : Ouvrir et Télécharger.

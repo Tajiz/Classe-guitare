@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lecture de tablature</title><link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="jeux.css"></head><body><div class="w"><a class="back" href="./">← Jeux et outils</a><h1 id="t">Lecture de tablature</h1><p class="sub">Les 6 lignes sont les 6 cordes (la ligne du haut = la plus aiguë) ; le chiffre = la case.</p><div id="app"></div><script src="manche.js"></script></div><script src="jeux.js"></script><script>var S4=['Em','Am','E','A','D','C','G','Dm','E7','A7','D7','G7'];
+function pos(s,f){return'Corde '+(6-s)+' · case '+f}
+mc({key:'t',make:function(lv){
+ if(lv>=4){var set=lv==4?S4:CHORDS.map(function(c){return c[0]}),x=R(set),o=shuffle(set.filter(function(c){return c!=x})).slice(0,3).concat(x);
+  return{q:'<p>Quel accord est écrit ici ?</p>'+tab(fr(x)),opts:shuffle(o.map(fname)),ans:fname(x),pre:function(){strum(fr(x))}}}
+ var s,f,hi=lv==1?3:5;
+ function rs(){return lv==1?3+(Math.random()*3|0):Math.random()*6|0}
+ do{s=rs();f=Math.random()*(hi+1)|0}while(lv==3&&!NAT[(OPEN[s]+f)%12]);
+ var code='------'.split('');code[s]=f;code=code.join('');var pre=function(){tone(OPEN[s]+f,0,.9)};
+ if(lv==3)return{q:'<p>Quelle note est écrite ?</p>'+tab(code),opts:N7,ans:NAT[(OPEN[s]+f)%12],pre:pre};
+ var ans=pos(s,f),o=[ans],seen={};seen[ans]=1;
+ while(o.length<4){var t=pos(rs(),Math.random()*(hi+1)|0);if(!seen[t]){seen[t]=1;o.push(t)}}
+ return{q:'<p>Où poser le doigt ?</p>'+tab(code),opts:shuffle(o),ans:ans,pre:pre}}});</script></body></html>

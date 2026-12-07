@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Accordeur</title><link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="jeux.css"></head><body><div class="w"><a class="back" href="./">← Jeux et outils</a><h1 id="t">Accordeur</h1><p class="sub">Joue une corde à vide : l’aiguille te dit si tu dois monter ou descendre</p><div class="tu"><div id="note">–</div><div class="gauge"><i id="nd"></i><b></b></div><div id="hint">Appuie sur « Démarrer »</div><div id="hz" class="sub"></div></div><button id="go" class="big">🎤 Démarrer l’accordeur</button><p class="sub" style="margin-top:22px">Sans micro, écoute la note de référence :</p><div class="pills" id="ref"></div><script src="manche.js"></script></div><script src="jeux.js"></script><script>var ST=[['Mi grave',82.41],['La',110],['Ré',146.83],['Sol',196],['Si',246.94],['Mi aigu',329.63]],AN,buf,sm=0;
+ST.forEach(function(s,i){var b=document.createElement('button');b.textContent=(6-i)+' · '+s[0];b.onclick=function(){tone(OPEN[i],0,2.5,'sine')};$('#ref').appendChild(b)});
+function pitch(b,sr){var n=b.length,r=0,i,l;for(i=0;i<n;i++)r+=b[i]*b[i];if(Math.sqrt(r/n)<.012)return-1;
+ var a=Math.floor(sr/400),z=Math.floor(sr/70),c=new Float32Array(z+2),mx=0,bl=-1;
+ for(l=a;l<=z;l++){var s=0;for(i=0;i<n-l;i+=2)s+=b[i]*b[i+l];c[l]=s;if(s>mx){mx=s;bl=l}}
+ if(bl<0)return-1;for(l=a+1;l<bl;l++)if(c[l]>.85*mx&&c[l]>=c[l-1]&&c[l]>=c[l+1]){bl=l;break}
+ var y1=c[bl-1],y2=c[bl],y3=c[bl+1],sh=(y1-y3)/(2*(y1-2*y2+y3)||1);return sr/(bl+sh)}
+function tick(){AN.getFloatTimeDomainData(buf);var f=pitch(buf,AN.context.sampleRate);if(f<0)return;
+ var k=0,d=1e9;ST.forEach(function(s,i){var e=Math.abs(Math.log(f/s[1]));if(e<d){d=e;k=i}});
+ var ct=1200*Math.log(f/ST[k][1])/Math.LN2;if(Math.abs(ct)>600)return;ct=Math.max(-50,Math.min(50,ct));sm=sm*.6+ct*.4;
+ $('#note').textContent=(6-k)+' · '+ST[k][0];$('#nd').style.transform='rotate('+(sm*.9)+'deg)';$('#hz').textContent=f.toFixed(1)+' Hz';
+ $('#hint').textContent=Math.abs(sm)<6?'Juste ! ✅':sm<0?'Trop grave ⬆ serre la mécanique':'Trop aigu ⬇ desserre la mécanique';
+ $('#hint').style.color=Math.abs(sm)<6?'#37F0CC':'#FFF4E0'}
+$('#go').onclick=function(){ac();navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}}).then(function(st){var c=ac(),src=c.createMediaStreamSource(st);AN=c.createAnalyser();AN.fftSize=4096;src.connect(AN);buf=new Float32Array(4096);$('#go').style.display='none';$('#hint').textContent='Joue une corde à vide…';setInterval(tick,90)}).catch(function(){$('#hint').textContent='Micro non autorisé : utilise les notes de référence 👇'})};</script></body></html>

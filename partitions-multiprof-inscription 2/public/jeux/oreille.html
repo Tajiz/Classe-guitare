@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Oreille musicale</title><link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="jeux.css"></head><body><div class="w"><a class="back" href="./">← Jeux musicaux</a><h1 id="t">Oreille musicale</h1><p class="sub">Écoute bien, puis choisis la bonne réponse</p><div id="app"></div></div><script src="jeux.js"></script><script>var M=(location.search.match(/m=(\w)/)||[0,'i'])[1],
+I=[[4,'Tierce majeure'],[7,'Quinte'],[12,'Octave'],[3,'Tierce mineure'],[5,'Quarte'],[2,'Seconde majeure'],[9,'Sixte majeure'],[1,'Seconde mineure'],[10,'Septième mineure'],[11,'Septième majeure'],[6,'Triton']],
+C=[[[0,4,7],'Majeur'],[[0,3,7],'Mineur'],[[0,4,7,10],'Septième (7)'],[[0,3,6],'Diminué'],[[0,4,7,11],'Majeur 7'],[[0,3,7,10],'Mineur 7'],[[0,4,8],'Augmenté'],[[0,5,7],'Sus4'],[[0,2,7],'Sus2']],
+cnt=M=='c'?[2,3,4,6,9]:[3,5,7,9,11],
+RN=['Do','Do♯','Ré','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Si♭','Si'],
+IV=['État fondamental','1er renversement','2e renversement','3e renversement'],
+CH=[[[0,4,7],'majeur'],[[0,3,7],'mineur'],[[0,4,7,10],'7'],[[0,4,7,11],'maj7']],
+CF=[[[0],1],[[0],2],[[0,1],2],[[0,1,2],9],[[0,1,2,3],9]];
+$('#t').textContent={i:'👂 Reconnaître les intervalles',c:'👂 Reconnaître les accords',r:'🔄 Les renversements d’accords'}[M];
+mc({key:M=='r'?'v':M,rounds:8,manual:true,make:function(lv){
+ if(M=='r'){var f=CF[lv-1],ch=CH[R(f[0])],mx=Math.min(f[1],ch[0].length-1),inv=Math.random()*(mx+1)|0,rt=Math.random()*12|0,nt=ch[0].map(function(s){return 48+rt+s});
+  for(var k=0;k<inv;k++)nt[k]+=12;nt.sort(function(a,b){return a-b});
+  var pr=function(){nt.forEach(function(n,i){tone(n,i*.35,.5)});nt.forEach(function(n){tone(n,nt.length*.35+.3,1.3)})};
+  return{q:'<p>Accord de <b>'+RN[rt]+' '+ch[1]+'</b></p><p>Quelle note est la plus grave ? Quel renversement ?</p><button id="snd">🔊 Réécouter</button>',opts:IV.slice(0,mx+1),ans:IV[inv],pre:function(){$('#snd').onclick=pr;pr()}}}
+ var m=M=='c',pool=(m?C:I).slice(0,cnt[lv-1]),x=R(pool),root=48+(Math.random()*12|0),o=shuffle(pool.filter(function(p){return p!=x})).slice(0,3).concat([x]).map(function(p){return p[1]});
+ function play(){if(m){x[0].forEach(function(s,i){tone(root+s,i*.35,.5)});x[0].forEach(function(s){tone(root+s,1.4,1.2)})}else{tone(root,0,.7);tone(root+x[0],.8,.9)}}
+ return{q:'<p>Écoute et trouve '+(m?'l’accord':'l’intervalle')+'</p><button id="snd">🔊 Réécouter</button>',opts:shuffle(o),ans:x[1],pre:function(){$('#snd').onclick=play;play()}}}});</script></body></html>
