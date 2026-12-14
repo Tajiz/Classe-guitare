@@ -1,5 +1,108 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dictionnaire d’accords</title><link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="jeux.css"></head><body><div class="w"><a class="back" href="./">← Jeux et outils</a><h1 id="t">Dictionnaire d’accords</h1><p class="sub">Touche un accord pour l’entendre</p><div class="pills" id="rt"></div><div class="pills" id="ty"></div><div class="dict" id="dc"></div><script src="manche.js"></script></div><script src="jeux.js"></script><script>var RS=['Tous','C','D','E','F','G','A','B'],T2=[['Tous',0],['Majeurs',['']],['Mineurs',['m']],['7e',['7','maj7','m7']],['Suspendus',['sus2','sus4']]],fr0='Tous',ft=0;
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dictionnaire d’accords</title><link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="jeux.css">
+<style>
+.modes button{font-weight:700}
+.note-info{background:rgba(255,255,255,.07);border-left:4px solid #7DE3FF;border-radius:0 12px 12px 0;padding:10px 14px;margin:10px 0 4px;font-size:14px;line-height:1.5;color:#E6EAFF}
+.ch small{display:block;color:#BCC5F2;font-size:12px;margin-top:2px}
+.ch.sel{border-color:#FFC93C;box-shadow:0 0 0 3px rgba(255,201,60,.35)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:8px 0;color:#E6EAFF}.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.neck{overflow-x:auto;background:rgba(255,255,255,.05);border-radius:14px;padding:8px;margin:10px 0}
+.neck svg{min-width:640px;width:100%}
+.keys button{min-width:52px}
+</style></head><body><div class="w"><a class="back" href="./">← Jeux et outils</a><h1 id="t">Dictionnaire d’accords</h1><p class="sub">Touche un accord pour l’entendre</p>
+<div class="pills modes" id="md"></div>
+<div id="pBase"><div class="pills" id="rt"></div><div class="pills" id="ty"></div><div class="dict" id="dc"></div></div>
+<div id="pDrop" hidden><div class="note-info" id="dropInfo"></div><div class="pills keys" id="dk"></div><div class="pills" id="dq"></div>
+ <div class="legend"><span><i style="background:#FF4E7A"></i>Fondamentale (R)</span><span><i style="background:#FFC93C"></i>Autres notes de l’accord</span></div><div class="dict" id="dd"></div></div>
+<div id="pCaged" hidden><div class="note-info">Le <b>système CAGED</b> : un même accord se joue avec 5 formes (Do, La, Sol, Mi, Ré) qui s’enchaînent le long du manche. Choisis la tonalité : les formes se déplacent toutes seules. Touche une forme pour la voir sur le manche et l’entendre.</div>
+ <div class="pills keys" id="ck"></div><div class="pills" id="cq"></div>
+ <div class="legend"><span><i style="background:#FF4E7A"></i>Fondamentale</span><span><i style="background:#7DE3FF"></i>Tierce</span><span><i style="background:#FFC93C"></i>Quinte</span></div>
+ <div class="neck" id="cn"></div><div class="dict" id="cd"></div></div>
+<script src="manche.js"></script></div><script src="jeux.js"></script><script>
+/* ---------- Mode 1 : accords en position de base (inchangé) ---------- */
+var RS=['Tous','C','D','E','F','G','A','B'],T2=[['Tous',0],['Majeurs',['']],['Mineurs',['m']],['7e',['7','maj7','m7']],['Suspendus',['sus2','sus4']]],fr0='Tous',ft=0;
 function show(){$('#dc').innerHTML=CHORDS.filter(function(c){var s=c[0].slice(1);return(fr0=='Tous'||c[0][0]==fr0)&&(!T2[ft][1]||T2[ft][1].indexOf(s)>=0)}).map(function(c){return'<div class="ch" data-f="'+c[1]+'">'+dia(c[1])+'<b>'+fname(c[0])+'</b></div>'}).join('')||'<p>Aucun accord pour ce choix.</p>'}
-function pills(id,arr,lab,cb){arr.forEach(function(v,i){var b=document.createElement('button');b.textContent=lab(v);b.onclick=function(){cb(v,i);var P=$(id).children;for(var j=0;j<P.length;j++)P[j].classList.toggle('on',j==i);show()};$(id).appendChild(b)});$(id).children[0].classList.add('on')}
-pills('#rt',RS,function(v){return v=='Tous'?'Toutes les notes':RT[v]},function(v){fr0=v});pills('#ty',T2,function(v){return v[0]},function(v,i){ft=i});
-$('#dc').onclick=function(e){var d=e.target.closest('.ch');if(d)strum(d.dataset.f)};show();</script></body></html>
+function pills(id,arr,lab,cb,first){arr.forEach(function(v,i){var b=document.createElement('button');b.textContent=lab(v);b.onclick=function(){cb(v,i);var P=$(id).children;for(var j=0;j<P.length;j++)P[j].classList.toggle('on',j==i)};$(id).appendChild(b)});$(id).children[first||0].classList.add('on')}
+pills('#rt',RS,function(v){return v=='Tous'?'Toutes les notes':RT[v]},function(v){fr0=v;show()});pills('#ty',T2,function(v){return v[0]},function(v,i){ft=i;show()});
+$('#dc').onclick=function(e){var d=e.target.closest('.ch');if(d)strum(d.dataset.f)};show();
+
+/* ---------- Outils communs ---------- */
+var OPC=OPEN.map(function(m){return m%12}),
+ KFR=['Do','Do♯','Ré','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Si♭','Si'],
+ KEN=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'],
+ SNAME=['6','5','4','3','2','1'];
+function strumA(fr,gap){var t=0;fr.forEach(function(f,i){if(f!=null){tone(OPEN[i]+f,t,1.4);t+=gap||.1}})}
+/* Diagramme avec numéros de case sur 2 chiffres et nom des notes de l'accord dans les pastilles */
+function diaX(fr,lab){var nz=fr.filter(function(f){return f!=null&&f>0}),mx=Math.max.apply(0,nz.concat([0])),mn=Math.min.apply(0,nz.concat([99])),b=mx>4?mn:1,h='',r,i;
+ for(r=0;r<6;r++)h+='<line x1="25" x2="125" y1="'+(34+r*26)+'" y2="'+(34+r*26)+'" stroke="#FFF4E0" stroke-width="'+(r==0&&b==1?5:1.5)+'"/>';
+ for(i=0;i<6;i++){var x=25+i*20,f=fr[i],L=lab[i]||'';h+='<line x1="'+x+'" x2="'+x+'" y1="34" y2="164" stroke="#FFF4E0" stroke-width="1.5"/>';
+  if(f==null)h+='<text x="'+x+'" y="27" text-anchor="middle" fill="#FF7AB6" font-size="16" font-weight="700">×</text>';
+  else if(f==0)h+='<circle cx="'+x+'" cy="22" r="7" fill="none" stroke="'+(L=='R'?'#FF4E7A':'#37F0CC')+'" stroke-width="2"/><text x="'+x+'" y="25.5" text-anchor="middle" fill="#FFF4E0" font-size="8" font-weight="700">'+L+'</text>';
+  else{var y=34+(f-b+.5)*26;h+='<circle cx="'+x+'" cy="'+y+'" r="9.5" fill="'+(L=='R'?'#FF4E7A':'#FFC93C')+'"/><text x="'+x+'" y="'+(y+3.5)+'" text-anchor="middle" fill="#2a1700" font-size="'+(L.length>2?7:9)+'" font-weight="700">'+L+'</text>'}}
+ if(b>1)h+='<text x="-12" y="52" fill="#7DE3FF" font-size="12">'+b+'fr</text>';
+ return '<svg viewBox="-14 0 164 175" style="height:200px;max-width:100%">'+h+'</svg>'}
+
+/* ---------- Mode 2 et 3 : drop 2 / drop 3 en position fondamentale ---------- */
+var QUAL=[
+ ['maj7','maj7',[0,4,7,11],['R','3','5','7']],
+ ['7','7 (dominante)',[0,4,7,10],['R','3','5','♭7']],
+ ['m7','m7',[0,3,7,10],['R','♭3','5','♭7']],
+ ['m7♭5','m7♭5 (demi-diminué)',[0,3,6,10],['R','♭3','♭5','♭7']],
+ ['dim7','dim7 (diminué)',[0,3,6,9],['R','♭3','♭5','𝄫7']]];
+var DROP={
+ 2:{order:[0,2,3,1],sets:[[0,1,2,3],[1,2,3,4],[2,3,4,5]],info:'<b>Drop 2</b> en position fondamentale : la fondamentale est à la basse, puis la quinte, la septième et la tierce (R – 5 – 7 – 3), sur 4 cordes voisines.'},
+ 3:{order:[0,3,1,2],sets:[[0,2,3,4],[1,3,4,5]],info:'<b>Drop 3</b> en position fondamentale : la fondamentale est à la basse, puis la septième, la tierce et la quinte (R – 7 – 3 – 5). Une corde est sautée juste au-dessus de la basse (à étouffer).'}};
+var dKey=0,dQual=0,dType=2;
+function voicing(root,ivs,order,strs){var best=null;
+ var r0=((root-OPC[strs[0]])%12+12)%12;
+ [r0,r0+12].forEach(function(rf){if(best||rf>15)return;
+  var lists=[[rf]];
+  for(var k=1;k<strs.length;k++){var s=strs[k],pc=(root+ivs[order[k]])%12,c=[];for(var f=Math.max(0,rf-4);f<=rf+5;f++)if((OPEN[s]+f)%12==pc)c.push(f);lists.push(c)}
+  (function walk(k,acc){if(k==lists.length){var p=acc.map(function(f,j){return OPEN[strs[j]]+f});for(var j=1;j<p.length;j++)if(p[j]<=p[j-1])return;
+     var nz=acc.filter(function(f){return f>0}),sp=nz.length?Math.max.apply(0,nz)-Math.min.apply(0,nz):0;if(sp>4)return;
+     var sc=sp*10+Math.max.apply(0,acc);if(!best||sc<best.sc)best={fr:acc.slice(),sc:sc};return}
+   lists[k].forEach(function(f){acc.push(f);walk(k+1,acc);acc.pop()})})(1,[rf])});
+ if(!best)return null;var fr=[null,null,null,null,null,null],lb=['','','','','',''];strs.forEach(function(s,j){fr[s]=best.fr[j]});return fr}
+function showDrop(){var D=DROP[dType],Q=QUAL[dQual];$('#dropInfo').innerHTML=D.info;
+ $('#dd').innerHTML=D.sets.map(function(strs){var fr=voicing(dKey,Q[2],D.order,strs);if(!fr)return'';var lb=['','','','','',''];
+  strs.forEach(function(s,j){lb[s]=Q[3][D.order[j]]});
+  return '<div class="ch" data-f="'+fr.join(',')+'">'+diaX(fr,lb)+'<b>'+KFR[dKey]+' '+Q[0]+' ('+KEN[dKey]+Q[0]+')</b><small>Cordes '+strs.map(function(s){return SNAME[s]}).join('-')+'</small></div>'}).join('')}
+pills('#dk',KFR,function(v){return v},function(v,i){dKey=i;showDrop()});
+pills('#dq',QUAL,function(v){return v[1]},function(v,i){dQual=i;showDrop()});
+$('#dd').onclick=function(e){var d=e.target.closest('.ch');if(d)strumA(d.dataset.f.split(',').map(function(x){return x===''?null:+x}),.07)};
+
+/* ---------- Mode 4 : système CAGED ---------- */
+var CAGED={
+ maj:[['C','Do',1,[null,0,-1,-3,-2,-3]],['A','La',1,[null,0,2,2,2,0]],['G','Sol',0,[0,-1,-3,-3,-3,0]],['E','Mi',0,[0,2,2,1,0,0]],['D','Ré',2,[null,null,0,2,3,2]]],
+ min:[['C','Do',1,[null,0,-2,-3,-2,null]],['A','La',1,[null,0,2,2,1,0]],['G','Sol',0,[0,-2,-3,-3,0,0]],['E','Mi',0,[0,2,2,0,0,0]],['D','Ré',2,[null,null,0,2,3,1]]]};
+var cKey=0,cMin=false,cSel=0,cShapes=[];
+function deg(pc,root,min){var iv=((pc-root)%12+12)%12;return iv==0?'R':iv==(min?3:4)?(min?'♭3':'3'):iv==7?'5':''}
+function buildCaged(){var root=cKey,min=cMin;
+ cShapes=CAGED[min?'min':'maj'].map(function(sh){var rf=((root-OPC[sh[2]])%12+12)%12,fr=sh[3].map(function(o){return o==null?null:o+rf});
+  var vals=fr.filter(function(f){return f!=null});if(Math.min.apply(0,vals)<0)fr=fr.map(function(f){return f==null?null:f+12});
+  var lb=fr.map(function(f,i){return f==null?'':deg(OPEN[i]+f,root,min)}),pos=Math.min.apply(0,fr.filter(function(f){return f!=null}));
+  return {L:sh[0],name:sh[1],fr:fr,lb:lb,pos:pos}}).sort(function(a,b){return a.pos-b.pos})}
+function neckSvg(){var M=15,sp=40,x0=34,h='',i,s,root=cKey,min=cMin,cur=cShapes[cSel];
+ var col={R:'#FF4E7A','3':'#7DE3FF','♭3':'#7DE3FF','5':'#FFC93C'};
+ if(cur){var fv=cur.fr.filter(function(f){return f!=null}),a=Math.min.apply(0,fv),b=Math.max.apply(0,fv);
+  var xa=a==0?x0-26:x0+(a-1)*sp,xb=x0+b*sp;h+='<rect x="'+(xa+2)+'" y="6" width="'+(xb-xa-4)+'" height="108" rx="10" fill="rgba(255,201,60,.14)" stroke="#FFC93C" stroke-width="1.5"/>'}
+ [3,5,7,9,15].forEach(function(f){h+='<circle cx="'+(x0+(f-.5)*sp)+'" cy="60" r="4" fill="rgba(255,255,255,.18)"/>'});
+ h+='<circle cx="'+(x0+11.5*sp)+'" cy="42" r="4" fill="rgba(255,255,255,.18)"/><circle cx="'+(x0+11.5*sp)+'" cy="78" r="4" fill="rgba(255,255,255,.18)"/>';
+ for(s=0;s<6;s++)h+='<line x1="'+x0+'" x2="'+(x0+M*sp)+'" y1="'+(15+(5-s)*18)+'" y2="'+(15+(5-s)*18)+'" stroke="#FFF4E0" stroke-width="'+(1+s*.3)+'"/>';
+ for(i=0;i<=M;i++){h+='<line x1="'+(x0+i*sp)+'" x2="'+(x0+i*sp)+'" y1="15" y2="105" stroke="#FFF4E0" stroke-width="'+(i?1.3:5)+'"/>';if(i)h+='<text x="'+(x0+(i-.5)*sp)+'" y="126" fill="#7DE3FF" font-size="11" text-anchor="middle">'+i+'</text>'}
+ for(s=0;s<6;s++)for(var f=0;f<=M;f++){var d=deg(OPEN[s]+f,root,min);if(!d)continue;var x=f==0?x0-14:x0+(f-.5)*sp,y=15+(5-s)*18,inS=cur&&cur.fr[s]===f;
+  h+='<circle cx="'+x+'" cy="'+y+'" r="'+(inS?8.5:6)+'" fill="'+col[d]+'" opacity="'+(inS?1:.38)+'"'+(inS?' stroke="#fff" stroke-width="1.5"':'')+'/>';
+  if(inS)h+='<text x="'+x+'" y="'+(y+3)+'" text-anchor="middle" font-size="'+(d.length>1?7:9)+'" font-weight="700" fill="#1a1608">'+d+'</text>'}
+ return '<svg viewBox="0 0 '+(x0+M*sp+8)+' 134">'+h+'</svg>'}
+function showCaged(){buildCaged();if(cSel>=cShapes.length)cSel=0;var nm=KFR[cKey]+(cMin?' mineur':' majeur')+' ('+KEN[cKey]+(cMin?'m':'')+')';
+ $('#cn').innerHTML=neckSvg();
+ $('#cd').innerHTML=cShapes.map(function(sh,i){return '<div class="ch'+(i==cSel?' sel':'')+'" data-i="'+i+'">'+diaX(sh.fr,sh.lb)+'<b>Forme de '+sh.name+' ('+sh.L+')</b><small>'+nm+(sh.pos?' · case '+sh.pos:' · position ouverte')+'</small></div>'}).join('')}
+pills('#ck',KFR,function(v){return v},function(v,i){cKey=i;cSel=0;showCaged()});
+pills('#cq',[['Majeur',false],['Mineur',true]],function(v){return v[0]},function(v){cMin=v[1];showCaged()});
+$('#cd').onclick=function(e){var d=e.target.closest('.ch');if(!d)return;cSel=+d.dataset.i;showCaged();strumA(cShapes[cSel].fr,.09)};
+
+/* ---------- Choix du mode ---------- */
+var MODES=[['🎸 Position de base','base'],['🎷 Drop 2','d2'],['🎺 Drop 3','d3'],['🧭 Système CAGED','caged']];
+pills('#md',MODES,function(v){return v[0]},function(v){var m=v[1];$('#pBase').hidden=m!='base';$('#pDrop').hidden=!(m=='d2'||m=='d3');$('#pCaged').hidden=m!='caged';
+ $('.sub').textContent=m=='base'?'Touche un accord pour l’entendre':m=='caged'?'Les 5 formes d’un accord le long du manche':'Accords de 4 sons, fondamentale à la basse';
+ if(m=='d2'||m=='d3'){dType=m=='d2'?2:3;showDrop()}if(m=='caged')showCaged()});
+</script><script src="/outils-eleve.js" defer></script></body></html>

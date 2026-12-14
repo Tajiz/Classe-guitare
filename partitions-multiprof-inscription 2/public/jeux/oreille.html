@@ -14,4 +14,4 @@ mc({key:M=='r'?'v':M,rounds:8,manual:true,make:function(lv){
   return{q:'<p>Accord de <b>'+RN[rt]+' '+ch[1]+'</b></p><p>Quelle note est la plus grave ? Quel renversement ?</p><button id="snd">🔊 Réécouter</button>',opts:IV.slice(0,mx+1),ans:IV[inv],pre:function(){$('#snd').onclick=pr;pr()}}}
  var m=M=='c',pool=(m?C:I).slice(0,cnt[lv-1]),x=R(pool),root=48+(Math.random()*12|0),o=shuffle(pool.filter(function(p){return p!=x})).slice(0,3).concat([x]).map(function(p){return p[1]});
  function play(){if(m){x[0].forEach(function(s,i){tone(root+s,i*.35,.5)});x[0].forEach(function(s){tone(root+s,1.4,1.2)})}else{tone(root,0,.7);tone(root+x[0],.8,.9)}}
- return{q:'<p>Écoute et trouve '+(m?'l’accord':'l’intervalle')+'</p><button id="snd">🔊 Réécouter</button>',opts:shuffle(o),ans:x[1],pre:function(){$('#snd').onclick=play;play()}}}});</script></body></html>
+ return{q:'<p>Écoute et trouve '+(m?'l’accord':'l’intervalle')+'</p><button id="snd">🔊 Réécouter</button>',opts:shuffle(o),ans:x[1],pre:function(){$('#snd').onclick=play;play()}}}});</script><script src="/outils-eleve.js" defer></script></body></html>

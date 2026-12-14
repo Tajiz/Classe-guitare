@@ -4,4 +4,4 @@
 <details><summary>4. Les renversements</summary><p>À l’état fondamental, la note la plus grave est la <b>fondamentale</b> (Do pour Do majeur : Do Mi Sol).</p><p>Au <b>1er renversement</b>, la tierce est à la basse (Mi Sol Do). Au <b>2e renversement</b>, c’est la quinte (Sol Do Mi). Ce sont les mêmes notes, mais la couleur sonore change !</p><button onclick="ch([0,4,7])">🔊 État fondamental</button> <button onclick="ch([4,7,12])">🔊 1er renversement</button> <button onclick="ch([7,12,16])">🔊 2e renversement</button></details></div><script src="jeux.js"></script><script>function g(){[0,2,4,5,7,9,11,12].forEach(function(s,i){tone(60+s,i*.4,.5)})}
 function cv(){[40,45,50,55,59,64].forEach(function(m,i){tone(m,i*.5,.9)})}
 function rt(){for(var i=0;i<4;i++)tone(72,i*.6,.2);for(i=0;i<8;i++)tone(76,2.4+i*.3,.15)}
-function ch(a){a.forEach(function(s){tone(60+s,0,1.4)})}</script></body></html>
+function ch(a){a.forEach(function(s){tone(60+s,0,1.4)})}</script><script src="/outils-eleve.js" defer></script></body></html>

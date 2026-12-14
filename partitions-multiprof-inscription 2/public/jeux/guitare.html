@@ -4,4 +4,4 @@ var T=['Quelle est la corde la plus grave ?|Mi grave (la 6e)|Mi aigu (la 1re)|So
 mc({key:'g',rounds:8,make:function(lv){
  if(lv>=4&&Math.random()<(lv==4?.4:.6)){var x=R(T);return{q:'<p>'+x[0]+'</p>',opts:shuffle(x.slice(1)),ans:x[1]}}
  var av=ID.slice(0,CNT[lv-1]),h=R(av),o=shuffle(av.filter(function(k){return k!=h})).slice(0,3).concat(h);
- return{q:'<p>Comment s’appelle la partie colorée ?</p>'+G.replace('id="'+h+'"','id="'+h+'" class="hl"'),opts:shuffle(o.map(function(k){return NM[k]})),ans:NM[h]}}});</script></body></html>
+ return{q:'<p>Comment s’appelle la partie colorée ?</p>'+G.replace('id="'+h+'"','id="'+h+'" class="hl"'),opts:shuffle(o.map(function(k){return NM[k]})),ans:NM[h]}}});</script><script src="/outils-eleve.js" defer></script></body></html>

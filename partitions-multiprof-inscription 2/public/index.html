@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/outils-eleve.js" defer></script>
 <style>
 :root{--bg:#12151c;--bg-2:#1a1f29;--paper:#efe7d3;--paper-2:#e5dcc3;--ink:#242017;--brass:#c9a227;--brass-soft:#a98a2b;--line:#3a4152;--user-text:#e9d9a6;--danger:#d7675f;--ok:#70b58a}
 *{box-sizing:border-box} html{background:var(--bg)} body{margin:0;background:var(--bg);font-family:'Inter',sans-serif;color:var(--user-text);min-height:100vh}
@@ -117,7 +118,7 @@ select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--
 <div class="topbar" id="topbar"></div>
 <header><div class="staff"></div><h1>Partitions</h1><div class="subtitle">Ton espace personnel de partitions</div></header>
 <main id="app"></main>
-<footer>fait avec soin, note par note. · v3</footer>
+<footer>fait avec soin, note par note. · v5.1</footer>
 <script>
 const SUPABASE_URL = window.location.origin + '/supabase';
 const SUPABASE_KEY = 'sb_publishable_XItS7dUgipjqtanXVrrh2w_gY3dGq4R';
@@ -164,7 +165,7 @@ Tu y retrouveras ton cours actuel ainsi que les cours précédents.`;
 async function init(){
   const {data:{session}}=await db.auth.getSession();teacher=!!session;if(teacher)await loadSettings();
   try{studentSession=JSON.parse(sessionStorage.getItem('partitionStudent')||'null')}catch{}
-  db.auth.onAuthStateChange(async(_event,session)=>{teacher=!!session;if(teacher)await loadSettings();render()});
+  db.auth.onAuthStateChange(async(_event,session)=>{teacher=!!session;if(teacher)await loadSettings();render();setTimeout(()=>{if(window.outilsEleve)outilsEleve.refresh()},300)});
   render();
 }
 async function loadSettings(){const {data:{user}}=await db.auth.getUser();if(!user){applyColor();return}const {data,error}=await db.from('teacher_settings').select('text_color').eq('user_id',user.id).maybeSingle();if(!error&&data)settings=data;applyColor()}
@@ -175,8 +176,10 @@ function renderTopbar(){
   if(teacher){db.auth.getUser().then(({data})=>{if(data?.user?.email)label.textContent='🔓 '+data.user.email})}
   if(teacher){
     const sw=document.createElement('label');sw.className='color-swatch';sw.style.background=settings.text_color;sw.title='Couleur du texte';const inp=document.createElement('input');inp.type='color';inp.value=settings.text_color;inp.style.display='none';inp.oninput=async e=>{settings.text_color=e.target.value;applyColor();sw.style.background=settings.text_color;await saveSettings()};sw.appendChild(inp);sw.onclick=()=>inp.click();bar.appendChild(sw);
+    const pb=document.createElement('button');pb.textContent='🎼 Mes PDF';pb.title='Retrouver toutes les partitions envoyées aux élèves';pb.onclick=()=>{view={level:'pdfs',dayId:null,studentId:null,studentName:null,lessonId:null};render()};bar.appendChild(pb);
+    const rb=document.createElement('button');rb.textContent='📤 Travaux reçus';rb.title='Historique des fichiers envoyés par les élèves';rb.onclick=()=>{view={level:'rendus',dayId:null,studentId:null,studentName:null,lessonId:null};render()};bar.appendChild(rb);db.from('submissions').select('id',{count:'exact',head:true}).eq('status','sent').is('seen_at',null).then(({count,error})=>{if(!error&&count)rb.textContent='📤 Travaux reçus ('+count+' nouveau'+(count>1?'x':'')+')'});
     const out=document.createElement('button');out.textContent='Se déconnecter';out.onclick=async()=>{await db.auth.signOut();view={level:'days',dayId:null,studentId:null,studentName:null,lessonId:null}};bar.appendChild(out);
-  }else if(studentSession){const out=document.createElement('button');out.textContent='Se déconnecter';out.onclick=()=>{studentSession=null;sessionStorage.removeItem('partitionStudent');sessionStorage.removeItem('partitionStudentCode');render()};bar.appendChild(out)}
+  }else if(studentSession){const out=document.createElement('button');out.textContent='Se déconnecter';out.onclick=()=>{studentSession=null;sessionStorage.removeItem('partitionStudent');sessionStorage.removeItem('partitionStudentCode');if(window.outilsEleve)outilsEleve.refresh();render()};bar.appendChild(out)}
   else{const b=document.createElement('button');b.textContent='Espace professeur';b.onclick=openLogin;bar.appendChild(b)}
 }
 function openLogin(){
@@ -235,7 +238,7 @@ function openLogin(){
     if(password!==password2){err.textContent='Les deux mots de passe ne sont pas identiques.';return}
     b.disabled=true;b.textContent='Création…';
     try{
-      const r=await fetch('/.netlify/functions/register-teacher',{
+      const r=await fetch('/api/register-teacher',{
         method:'POST',
         headers:{'content-type':'application/json'},
         body:JSON.stringify({name,email,password,inviteCode})
@@ -253,7 +256,7 @@ function openLogin(){
     }
   };
 }
-async function render(){renderTopbar();const app=document.getElementById('app');app.innerHTML='';if(!teacher){if(studentSession){await renderStudentPortal(app);return}await renderGate(app);return}if(view.level==='days')await renderDays(app);else if(view.level==='students')await renderStudents(app);else if(view.level==='student')await renderTeacherStudent(app);else if(view.level==='lesson')await renderTeacherLesson(app);else if(view.level==='news')await renderNews(app);else if(view.level==='work')await renderWork(app);else if(view.level==='rendus')await renderRendus(app);else if(view.level==='jeuxreglages')await renderGameSettings(app)}
+async function render(){renderTopbar();const app=document.getElementById('app');app.innerHTML='';if(!teacher){if(studentSession){await renderStudentPortal(app);return}await renderGate(app);return}if(view.level==='days')await renderDays(app);else if(view.level==='students')await renderStudents(app);else if(view.level==='student')await renderTeacherStudent(app);else if(view.level==='lesson')await renderTeacherLesson(app);else if(view.level==='news')await renderNews(app);else if(view.level==='work')await renderWork(app);else if(view.level==='rendus')await renderRendus(app);else if(view.level==='jeuxreglages')await renderGameSettings(app);else if(view.level==='pdfs')await renderPdfs(app)}
 function gameLink(){const a=document.createElement("a");a.href="/jeux/";a.className="game-card";a.innerHTML="🎮 <b>Jeux et outils musicaux</b><small>Jeux, accordeur, métronome, accords : tout pour t\'entraîner !</small>";return a}
 async function renderGate(app){const wrap=document.createElement('div');wrap.style.cssText='max-width:340px;margin:30px auto;text-align:center';wrap.innerHTML=`<div class="section-label" style="margin-bottom:10px">Accès élève</div><input type="text" id="codeInput" placeholder="Ton identifiant" style="text-align:center;letter-spacing:2px;text-transform:uppercase"><div id="gateError" class="error"></div>`;const btn=document.createElement('button');btn.className='btn-brass';btn.textContent='Accéder à mes cours';btn.style.width='100%';btn.onclick=async()=>{const code=wrap.querySelector('#codeInput').value.trim().toUpperCase();if(!code)return;btn.disabled=true;wrap.querySelector('#gateError').textContent='Recherche…';const {data,error}=await db.rpc('student_portal',{p_code:code});btn.disabled=false;if(error||!data){wrap.querySelector('#gateError').textContent="Identifiant introuvable. Vérifie le code.";return}studentSession={studentId:data.studentId,studentName:data.studentName,code};sessionStorage.setItem('partitionStudent',JSON.stringify(studentSession));sessionStorage.setItem('partitionStudentCode',code);render()};wrap.appendChild(btn);app.appendChild(wrap);app.appendChild(gameLink())}
 
@@ -271,6 +274,21 @@ async function renderTeacherStudent(app){
   const share=document.createElement('button');share.textContent='📋 Copier l’accès élève';share.onclick=()=>copyStudentAccess(view.studentId,view.studentName);
   const sent=document.createElement('button');sent.textContent='📤 Ses envois';sent.onclick=()=>{view={level:'rendus',dayId:view.dayId,studentId:null,studentName:null,lessonId:null,filterStudent:view.studentId};render()};
   actions.append(add,share,sent);app.appendChild(actions);
+  // Accès au générateur d'accords pour cet élève
+  {const {data:st}=await db.from('students').select('chord_gen').eq('id',view.studentId).maybeSingle();
+   if(st&&'chord_gen' in st){const l=document.createElement('label');l.className='chk';l.style.margin='4px 0 6px';l.innerHTML='<input type="checkbox"> 🎸 Donner accès au <b>générateur d’accords</b> (un bouton apparaît sur toutes ses pages)';const cb=l.querySelector('input');cb.checked=!!st.chord_gen;cb.onchange=async()=>{cb.disabled=true;const {error}=await db.from('students').update({chord_gen:cb.checked}).eq('id',view.studentId);cb.disabled=false;if(error){cb.checked=!cb.checked;showError(error)}};app.appendChild(l)}}
+  // Historique des fichiers envoyés par l'élève
+  {const {data:subs,error:se,count}=await db.from('submissions').select('*,homework(title)',{count:'exact'}).eq('status','sent').eq('student_id',view.studentId).order('created_at',{ascending:false}).limit(3);
+   if(!se){const t=document.createElement('div');t.className='history-title';t.textContent='📤 Fichiers envoyés'+(count?' ('+count+')':'');app.appendChild(t);
+    if(!subs.length){const e=document.createElement('div');e.className='empty';e.style.padding='10px 0';e.textContent='Cet élève n’a encore rien envoyé.';app.appendChild(e)}
+    else{const B=await loadBase();const box=document.createElement('div');app.appendChild(box);await appendRendus(box,subs,B);
+     if(count>subs.length){const more=document.createElement('button');more.textContent='Voir tout l’historique ('+count+') →';more.onclick=()=>sent.onclick();app.appendChild(more)}}}}
+  // Toutes les partitions (PDF) données à cet élève
+  {const files=await loadPdfs(view.studentId);if(files){const t=document.createElement('div');t.className='history-title';t.textContent='🎼 Ses partitions'+(files.length?' ('+files.length+')':'');app.appendChild(t);
+    if(!files.length){const e=document.createElement('div');e.className='empty';e.style.padding='10px 0';e.textContent='Aucune partition pour le moment.';app.appendChild(e)}
+    else{const B=await loadBase();const box=document.createElement('div');app.appendChild(box);const MAX=5;files.slice(0,MAX).forEach(f=>box.appendChild(pdfRow(f,B,false)));
+     if(files.length>MAX){const more=document.createElement('button');more.textContent='Voir les '+files.length+' partitions →';more.onclick=()=>{view={level:'pdfs',dayId:null,studentId:null,studentName:null,lessonId:null,pdfStudent:String(view.studentId)};render()};app.appendChild(more)}}}}
+  const ht0=document.createElement('div');ht0.className='history-title';ht0.textContent='📚 Cours';app.appendChild(ht0);
   const {data:lessons,error}=await db.from('student_lessons').select('*').eq('student_id',view.studentId).order('lesson_date',{ascending:false}).order('created_at',{ascending:false});if(error){showError(error,'La mise à jour Supabase doit être installée.');return}
   if(!lessons?.length){const e=document.createElement('div');e.className='empty';e.textContent="Aucun cours enregistré. Clique sur « Nouveau cours » pour commencer.";app.appendChild(e);return}
   lessons.forEach((l,i)=>{const card=document.createElement('div');card.className='lesson-card'+(i===0?' latest':'');card.onclick=()=>{view={...view,level:'lesson',lessonId:l.id};render()};const h=document.createElement('div');h.className='lesson-head';const left=document.createElement('div');const t=document.createElement('div');t.className='lesson-title';t.textContent=courseTitle(l);const d=document.createElement('div');d.className='lesson-date';d.textContent=formatDate(l.lesson_date)+(i===0?' • cours actuel':'');left.append(t,d);h.appendChild(left);card.appendChild(h);const summary=document.createElement('div');summary.className='lesson-summary';summary.textContent=(l.note||'').trim()?((l.note||'').trim().slice(0,110)+((l.note||'').trim().length>110?'…':'')):'Ouvrir pour ajouter une note, des partitions ou des liens.';card.appendChild(summary);app.appendChild(card)})
@@ -350,7 +368,7 @@ async function renderWork(app){backBar(app);const B=await loadBase();
   const rl=c.querySelector('.rlink');if(rl)rl.onclick=()=>{view={level:'rendus',dayId:null,studentId:null,studentName:null,lessonId:null,filterHw:h.id};render()};
   const x=document.createElement('button');x.className='icon-btn';x.textContent='✕';x.title='Supprimer';x.onclick=async()=>{if(!confirm('Supprimer ce devoir ?'))return;const {error}=await db.from('homework').delete().eq('id',h.id);if(error)showError(error);else render()};c.appendChild(x);app.appendChild(c)})}
 async function renderStudentPortal(app){
-  const code=sessionStorage.getItem('partitionStudentCode')||studentSession?.code;if(!code){studentSession=null;render();return}const {data:p,error}=await db.rpc('student_portal',{p_code:code});if(error||!p){studentSession=null;sessionStorage.removeItem('partitionStudent');sessionStorage.removeItem('partitionStudentCode');render();return}studentSession={studentId:p.studentId,studentName:p.studentName,code};sessionStorage.setItem('partitionStudent',JSON.stringify(studentSession));renderTopbar();
+  const code=sessionStorage.getItem('partitionStudentCode')||studentSession?.code;if(!code){studentSession=null;render();return}const {data:p,error}=await db.rpc('student_portal',{p_code:code});if(error||!p){studentSession=null;sessionStorage.removeItem('partitionStudent');sessionStorage.removeItem('partitionStudentCode');render();return}studentSession={studentId:p.studentId,studentName:p.studentName,code};sessionStorage.setItem('partitionStudent',JSON.stringify(studentSession));renderTopbar();if(window.outilsEleve)outilsEleve.refresh();
   const heading=document.createElement('div');heading.className='student-heading';heading.textContent='Bonjour '+p.studentName;app.appendChild(heading);const sub=document.createElement('div');sub.className='student-sub';sub.textContent='Retrouve ton cours actuel et tous les cours précédents.';app.appendChild(sub);app.appendChild(gameLink());const nb=newsBlock(p.announcements);if(nb)app.appendChild(nb);
   const canSend=Array.isArray(p.rendus);
   const wb=workBlock(p.homework,code,canSend?h=>{portalHw=h.id;setTab('envoi',true)}:null);if(wb)app.appendChild(wb);
@@ -446,6 +464,53 @@ function renderEnvoiTab(box,p,code){
     box.appendChild(it)});
 }
 
+/* ---------- Professeur : toutes les partitions (PDF) envoyées ---------- */
+async function loadPdfs(studentId){
+  const sel='*,student_lessons(id,title,lesson_date)';
+  let q=db.from('student_files').select(sel).order('created_at',{ascending:false}).limit(2000);if(studentId!=null)q=q.eq('student_id',studentId);
+  let {data,error}=await q;
+  if(error){let q2=db.from('student_files').select('*').order('created_at',{ascending:false}).limit(2000);if(studentId!=null)q2=q2.eq('student_id',studentId);({data,error}=await q2)}
+  if(error){showError(error);return null}return data||[]}
+function pdfRow(f,B,showStudent){
+  const st=B.students.find(x=>String(x.id)===String(f.student_id)),L=f.student_lessons;
+  const row=document.createElement('div');row.className='pdf-row';
+  const ic=document.createElement('div');ic.className='pdf-ic';ic.textContent='🎼';
+  const info=document.createElement('div');info.className='pdf-info';const n=document.createElement('div');n.className='pdf-name';n.textContent=f.name||'partition.pdf';
+  const sub=document.createElement('div');sub.className='pdf-sub';
+  sub.textContent=[showStudent&&st?'👤 '+st.name+(B.dn[st.day_id]?' ('+B.dn[st.day_id]+')':''):'',L?courseTitle(L):'',f.created_at?'envoyé le '+new Date(f.created_at).toLocaleDateString('fr-FR'):''].filter(Boolean).join(' · ');
+  info.append(n,sub);
+  const act=document.createElement('div');act.className='pdf-act';
+  const o=document.createElement('a');o.className='pbtn';o.href=db.storage.from(STORAGE_BUCKET).getPublicUrl(f.path).data.publicUrl;o.target='_blank';o.rel='noopener';o.textContent='👁 Ouvrir';
+  const d=document.createElement('a');d.className='pbtn dl';d.href=db.storage.from(STORAGE_BUCKET).getPublicUrl(f.path,{download:f.name||true}).data.publicUrl;d.download=f.name||'';d.textContent='⬇';d.title='Télécharger';
+  act.append(o,d);
+  if(st&&f.lesson_id){const g=document.createElement('button');g.className='pbtn';g.textContent='→ Cours';g.title='Aller au cours';g.onclick=()=>{view={level:'lesson',dayId:st.day_id,studentId:st.id,studentName:st.name,lessonId:f.lesson_id};render()};act.appendChild(g)}
+  row.append(ic,info,act);return row}
+let pdfQuery='',pdfGroup=false;
+async function renderPdfs(app){backBar(app);const B=await loadBase();const list=await loadPdfs(null);if(!list)return;
+  const h=document.createElement('div');h.className='student-heading';h.textContent='🎼 Mes partitions envoyées';app.appendChild(h);
+  const sub=document.createElement('div');sub.className='student-sub';sub.textContent=list.length+' fichier'+(list.length>1?'s':'')+' — cherche par titre, élève ou cours.';app.appendChild(sub);
+  const tools=document.createElement('div');tools.className='ptools';
+  const q=document.createElement('input');q.type='text';q.placeholder='🔍 Chercher une partition, un élève…';q.value=pdfQuery;
+  const sel=document.createElement('select');sel.style.cssText='margin:0;max-width:260px';
+  sel.innerHTML='<option value="">Tous les élèves</option>'+B.days.map(d=>'<optgroup label="'+escH(d.name)+'">'+B.students.filter(s=>String(s.day_id)===String(d.id)).map(s=>'<option value="'+escH(s.id)+'">'+escH(s.name)+'</option>').join('')+'</optgroup>').join('');
+  sel.value=view.pdfStudent||'';
+  tools.append(q,sel);app.appendChild(tools);
+  const tg=document.createElement('label');tg.className='chk';tg.innerHTML='<input type="checkbox"> Regrouper par partition (voir à quels élèves chaque PDF a été donné)';const tgb=tg.querySelector('input');tgb.checked=pdfGroup;app.appendChild(tg);
+  const out=document.createElement('div');app.appendChild(out);
+  function draw(){pdfQuery=q.value;pdfGroup=tgb.checked;view.pdfStudent=sel.value||null;const t=fold(q.value.trim());
+    const rows=list.filter(f=>{if(sel.value&&String(f.student_id)!==sel.value)return false;if(!t)return true;const st=B.students.find(x=>String(x.id)===String(f.student_id));
+      return fold([f.name,st&&st.name,st&&B.dn[st.day_id],f.student_lessons&&courseTitle(f.student_lessons)].join(' ')).includes(t)});
+    out.innerHTML='';
+    if(!rows.length){const e=document.createElement('div');e.className='empty';e.textContent=list.length?'Aucune partition ne correspond.':'Aucune partition envoyée pour le moment.';out.appendChild(e);return}
+    if(!tgb.checked){rows.slice(0,300).forEach(f=>out.appendChild(pdfRow(f,B,true)));if(rows.length>300){const e=document.createElement('div');e.className='hint';e.textContent='300 premiers résultats affichés : affine ta recherche.';out.appendChild(e)}return}
+    const groups=new Map();rows.forEach(f=>{const k=fold(f.name||'');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(f)});
+    [...groups.values()].forEach(g=>{const f=g[0],row=pdfRow(f,B,false);row.querySelector('.pdf-sub').textContent='Donné à '+g.length+' élève'+(g.length>1?'s':'')+' · dernier envoi le '+new Date(f.created_at).toLocaleDateString('fr-FR');
+      const gb=row.querySelector('.pdf-act button');if(gb)gb.remove();
+      const chips=document.createElement('div');chips.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
+      g.forEach(x=>{const st=B.students.find(y=>String(y.id)===String(x.student_id));if(!st)return;const c=document.createElement('button');c.className='pbtn';c.style.cssText='padding:4px 10px;font-size:12px';c.textContent='👤 '+st.name;c.title='Aller au cours de '+st.name;c.onclick=()=>{view={level:'lesson',dayId:st.day_id,studentId:st.id,studentName:st.name,lessonId:x.lesson_id};render()};chips.appendChild(c)});
+      row.querySelector('.pdf-info').appendChild(chips);out.appendChild(row)})}
+  q.oninput=draw;sel.onchange=draw;tgb.onchange=draw;draw();q.focus()}
+
 /* ---------- Professeur : réglages des jeux ---------- */
 const GAME_NOTES=[['E3','mi'],['F3','fa'],['G3','sol'],['A3','la'],['B3','si'],['C4','do'],['D4','ré'],['E4','mi'],['F4','fa'],['G4','sol'],['A4','la'],['B4','si'],['C5','do'],['D5','ré'],['E5','mi'],['F5','fa'],['G5','sol'],['A5','la'],['B5','si'],['C6','do'],['D6','ré'],['E6','mi']];
 const OPEN_STRINGS={E3:'corde 6 à vide',A3:'corde 5 à vide',D4:'corde 4 à vide',G4:'corde 3 à vide',B4:'corde 2 à vide',E5:'corde 1 à vide'};
@@ -514,6 +579,9 @@ async function renderRendus(app){backBar(app);const B=await loadBase();
   if(view.filterHw){const b=document.createElement('button');b.textContent='✕ '+((list[0]&&list[0].homework&&list[0].homework.title)||'Ce devoir')+' — voir tout';b.onclick=()=>{view={...view,filterHw:null};render()};bar.appendChild(b)}
   app.appendChild(bar);
   if(!list.length){const e=document.createElement('div');e.className='empty';e.textContent='Aucun envoi pour le moment. Coche « L’élève doit m’envoyer un enregistrement » dans le carnet de travail pour en demander.';app.appendChild(e);return}
+  await appendRendus(app,list,B);
+}
+async function appendRendus(app,list,B){
   const {data:signed}=await db.storage.from(RENDU_BUCKET).createSignedUrls(list.map(s=>s.path),3600);const url={};(signed||[]).forEach(x=>{if(x&&x.signedUrl)url[x.path]=x.signedUrl});
   list.forEach(s=>{const st=B.students.find(x=>String(x.id)===String(s.student_id));const u=url[s.path];
     const c=document.createElement('div');c.className='news-item rendu'+(s.seen_at?'':' new');const body=document.createElement('div');body.style.cssText='flex:1;min-width:0';

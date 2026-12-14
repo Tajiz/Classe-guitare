@@ -25,4 +25,4 @@ function done(){var ex=[],base=8*bt*1000,tol=(lv<3?.32:.26)*bt*1000;p.split('').
  if(s>load('r'+lv))save('r'+lv,s);lab();if(s>=2)confetti(innerWidth/2,innerHeight/3,50);sfx(s>0);
  var av=h?sum/h:0,hint=h&&Math.abs(av)>.1*bt*1000?(av>0?'Tu es un peu en retard ⏪':'Tu es un peu en avance ⏩'):'';
  msg(s==3?'Parfait ! 🏆':s>0?'Bien joué !':'On réessaie ?');
- $('#fb').innerHTML='<div class="end">'+'★'.repeat(s)+'☆'.repeat(3-s)+'</div>'+h+' / '+ex.length+' bien placés (vert) '+(ext?' · '+ext+' en trop':'')+(hint?'<br>'+hint:'')+'<br><button onclick="pick()">Autre rythme</button>';busy=0}</script></body></html>
+ $('#fb').innerHTML='<div class="end">'+'★'.repeat(s)+'☆'.repeat(3-s)+'</div>'+h+' / '+ex.length+' bien placés (vert) '+(ext?' · '+ext+' en trop':'')+(hint?'<br>'+hint:'')+'<br><button onclick="pick()">Autre rythme</button>';busy=0}</script><script src="/outils-eleve.js" defer></script></body></html>
